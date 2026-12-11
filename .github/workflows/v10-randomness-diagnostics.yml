@@ -1,0 +1,54 @@
+name: V10 randomness diagnostics
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "scripts/v10_randomness_diagnostics.py"
+      - "tests/test_v10_randomness_diagnostics.py"
+      - "data/research_inputs/manual_draw_supplement_1252_1253.csv"
+      - "data/lotto645.csv"
+      - ".github/workflows/v10-randomness-diagnostics.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "scripts/v10_randomness_diagnostics.py"
+      - "tests/test_v10_randomness_diagnostics.py"
+      - "data/research_inputs/manual_draw_supplement_1252_1253.csv"
+      - ".github/workflows/v10-randomness-diagnostics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install project dependencies
+        run: pip install -r requirements.txt
+      - name: Compile V10 diagnostics and tests
+        run: python -m py_compile scripts/v10_randomness_diagnostics.py tests/test_v10_randomness_diagnostics.py
+      - name: Run V10 unit tests
+        run: python -m unittest discover -s tests -p 'test_v10_randomness_diagnostics.py' -v
+      - name: Run V10 diagnostics using the manual history and user supplement
+        run: >-
+          python scripts/v10_randomness_diagnostics.py
+          --history data/lotto645.csv
+          --supplement data/research_inputs/manual_draw_supplement_1252_1253.csv
+          --output-dir artifacts/v10
+          --null-repetitions 50000
+          --null-seed 20261211
+      - name: Upload V10 research report
+        uses: actions/upload-artifact@v4
+        with:
+          name: v10-randomness-diagnostics
+          path: artifacts/v10/
+          if-no-files-found: error
+          retention-days: 180
