@@ -226,7 +226,7 @@ def run_diagnostics(
         hypergeom = hypergeom_overlap_probabilities()
         observed_bins = np.asarray([overlap_hist[0], overlap_hist[1], overlap_hist[2], overlap_hist[3:].sum()], dtype=float)
         expected_bins = np.asarray([hypergeom[0], hypergeom[1], hypergeom[2], sum(hypergeom[3:])]) * (n - 1)
-        temporal_stat = float(np.square(observed_bins - expected_bins).sum() / expected_bins)
+        temporal_stat = float((np.square(observed_bins - expected_bins) / expected_bins).sum())
         temporal_p = chi_square_sf(temporal_stat, 3)
         temporal_tests.append((label, temporal_p))
 
