@@ -12,6 +12,7 @@ from scripts.v10_randomness_diagnostics import (
     load_draws,
     regularized_gamma_q,
     structural_null_moments,
+    run_diagnostics,
 )
 
 
@@ -77,6 +78,25 @@ class V10RandomnessDiagnosticsTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(set(first), {"sum", "odd_count", "low_1_22_count", "consecutive_pairs", "range"})
         self.assertTrue(all(sd > 0 for _, sd in first.values()))
+
+
+    def test_full_diagnostic_pipeline_returns_three_window_families(self):
+        rng = np.random.default_rng(42)
+        draws = np.asarray([
+            np.sort(rng.choice(np.arange(1, 46), size=6, replace=False))
+            for _ in range(500)
+        ], dtype=np.int16)
+        report = run_diagnostics(
+            draws,
+            [{"path": "synthetic-test", "sha256": "test", "rows": 500, "provenance": "unit_test"}],
+            null_repetitions=1000,
+            null_seed=99,
+        )
+        self.assertEqual(report["draw_count"], 500)
+        self.assertIn("all_history", report["windows"])
+        self.assertEqual(report["windows"]["all_history"]["pair_cooccurrence"]["pairs_tested"], 990)
+        self.assertEqual(report["multiplicity_summary"]["pairwise_tests"], 990)
+        self.assertEqual(len(report["windows"]["all_history"]["lag1_overlap"]["overlap_histogram_0_6"]), 7)
 
 
 if __name__ == "__main__":
